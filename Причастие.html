@@ -1,0 +1,1266 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Грамматическая Стрелялка CS2</title>
+    <style>
+        @font-face {
+            font-family: 'Orbitron';
+            font-style: normal;
+            font-weight: 400;
+            src: local('Orbitron Regular'), local('Orbitron-Regular');
+            font-display: swap;
+        }
+        
+        @font-face {
+            font-family: 'Orbitron';
+            font-style: normal;
+            font-weight: 700;
+            src: local('Orbitron Bold'), local('Orbitron-Bold');
+            font-display: swap;
+        }
+        
+        @font-face {
+            font-family: 'Orbitron';
+            font-style: normal;
+            font-weight: 900;
+            src: local('Orbitron Black'), local('Orbitron-Black');
+            font-display: swap;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Orbitron', 'Courier New', 'Monaco', 'Consolas', monospace;
+            background: linear-gradient(135deg, #2c3e50 0%, #34495e 50%, #2c3e50 100%);
+            color: #ecf0f1;
+            overflow: hidden;
+            height: 100vh;
+            position: relative;
+        }
+        
+        /* Фоновые эффекты */
+        .background-effects {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+        
+        .fog {
+            position: absolute;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+            animation: fogMove 20s infinite linear;
+        }
+        
+        @keyframes fogMove {
+            0% { transform: translate(-50%, -50%) rotate(0deg); }
+            100% { transform: translate(-50%, -50%) rotate(360deg); }
+        }
+        
+        .grid-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                linear-gradient(rgba(0,255,255,0.1) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0,255,255,0.1) 1px, transparent 1px);
+            background-size: 50px 50px;
+            opacity: 0.3;
+        }
+        
+        /* Основные экраны */
+        .screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 10;
+            transition: opacity 0.5s ease;
+        }
+        
+        .screen.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+        
+        /* Стартовый экран */
+        .start-screen {
+            background: linear-gradient(45deg, rgba(0,0,0,0.8), rgba(0,50,100,0.8));
+            text-align: center;
+        }
+        
+        .game-title {
+            font-size: clamp(2.5rem, 8vw, 6rem);
+            font-weight: 900;
+            color: #00ff88;
+            text-shadow: 0 0 20px #00ff88, 0 0 40px #00ff88;
+            margin-bottom: 2rem;
+            animation: titleGlow 2s ease-in-out infinite alternate;
+        }
+        
+        @keyframes titleGlow {
+            from { text-shadow: 0 0 20px #00ff88, 0 0 40px #00ff88; }
+            to { text-shadow: 0 0 30px #00ff88, 0 0 60px #00ff88, 0 0 80px #00ff88; }
+        }
+        
+        .subtitle {
+            font-size: clamp(1rem, 3vw, 2rem);
+            color: #ecf0f1;
+            margin-bottom: 3rem;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
+        }
+        
+        /* Кнопки */
+        .btn {
+            background: linear-gradient(45deg, #e74c3c, #c0392b);
+            border: 3px solid #fff;
+            color: white;
+            font-family: 'Orbitron', 'Courier New', 'Monaco', 'Consolas', monospace;
+            font-size: clamp(1.2rem, 3vw, 2rem);
+            font-weight: 700;
+            padding: 1rem 2rem;
+            margin: 0.5rem;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            min-width: 200px;
+        }
+        
+        .btn:hover {
+            background: linear-gradient(45deg, #c0392b, #a93226);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.4);
+        }
+        
+        .btn-secondary {
+            background: linear-gradient(45deg, #3498db, #2980b9);
+        }
+        
+        .btn-secondary:hover {
+            background: linear-gradient(45deg, #2980b9, #21618c);
+        }
+        
+        /* Настройки времени */
+        .time-settings {
+            display: flex;
+            gap: 1rem;
+            margin: 2rem 0;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        
+        .time-btn {
+            background: linear-gradient(45deg, #9b59b6, #8e44ad);
+            font-size: clamp(1rem, 2.5vw, 1.5rem);
+            padding: 0.8rem 1.5rem;
+            min-width: 120px;
+        }
+        
+        .time-btn.active {
+            background: linear-gradient(45deg, #00ff88, #00cc6a);
+            color: #000;
+        }
+        
+        /* Игровой экран */
+        .game-screen {
+            background: linear-gradient(135deg, rgba(0,0,0,0.7), rgba(0,50,100,0.7));
+        }
+        
+        /* HUD */
+        .hud {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 15;
+        }
+        
+        .hud-top {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            right: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+        
+        .hud-element {
+            background: rgba(0,0,0,0.8);
+            border: 2px solid #00ff88;
+            padding: 0.8rem 1.5rem;
+            border-radius: 8px;
+            font-size: clamp(1rem, 2.5vw, 1.8rem);
+            font-weight: 700;
+            color: #00ff88;
+            text-shadow: 0 0 10px #00ff88;
+            min-width: 120px;
+            text-align: center;
+        }
+        
+        .progress-bar {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            right: 20px;
+            height: 20px;
+            background: rgba(0,0,0,0.8);
+            border: 2px solid #00ff88;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #00ff88, #00cc6a);
+            width: 0%;
+            transition: width 0.5s ease;
+            box-shadow: 0 0 20px #00ff88;
+        }
+        
+        /* Вопрос */
+        .question-container {
+            position: absolute;
+            bottom: 80px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.9);
+            border: 3px solid #00ff88;
+            border-radius: 15px;
+            padding: 1.5rem;
+            max-width: 90%;
+            text-align: center;
+            z-index: 12;
+        }
+        
+        .question-text {
+            font-size: clamp(1.2rem, 4vw, 2.5rem);
+            font-weight: 700;
+            color: #fff;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
+            line-height: 1.4;
+        }
+        
+        .highlight {
+            color: #ff6b6b;
+            background: rgba(255,107,107,0.2);
+            padding: 0.2rem 0.5rem;
+            border-radius: 5px;
+        }
+        
+        /* Мишени */
+        .target {
+            position: absolute;
+            width: clamp(120px, 15vw, 200px);
+            height: clamp(120px, 15vw, 200px);
+            border-radius: 50%;
+            background: linear-gradient(45deg, #e74c3c, #c0392b);
+            border: 4px solid #fff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: crosshair;
+            font-size: clamp(1rem, 2.5vw, 1.8rem);
+            font-weight: 700;
+            color: white;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
+            box-shadow: 0 0 20px rgba(231,76,60,0.6);
+            transition: all 0.3s ease;
+            z-index: 11;
+            text-align: center;
+            padding: 1rem;
+            line-height: 1.2;
+        }
+        
+        .target:hover {
+            transform: scale(1.1);
+            box-shadow: 0 0 30px rgba(231,76,60,0.8);
+        }
+        
+
+        
+        /* Анимации попадания */
+        .explosion {
+            position: absolute;
+            width: 200px;
+            height: 200px;
+            pointer-events: none;
+            z-index: 20;
+        }
+        
+        .explosion-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 3rem;
+            font-weight: 900;
+            color: #ff6b6b;
+            text-shadow: 0 0 20px #ff6b6b;
+            animation: explosionText 1s ease-out forwards;
+        }
+        
+        .explosion-correct .explosion-text {
+            color: #00ff88;
+            text-shadow: 0 0 20px #00ff88;
+        }
+        
+        @keyframes explosionText {
+            0% { transform: translate(-50%, -50%) scale(0); opacity: 1; }
+            50% { transform: translate(-50%, -50%) scale(1.5); opacity: 1; }
+            100% { transform: translate(-50%, -50%) scale(2); opacity: 0; }
+        }
+        
+        .sparks {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 4px;
+            height: 4px;
+            background: #ffff00;
+            border-radius: 50%;
+            animation: spark 1s ease-out forwards;
+        }
+        
+        @keyframes spark {
+            0% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+            100% { transform: translate(-50%, -50%) translate(var(--dx), var(--dy)) scale(0); opacity: 0; }
+        }
+        
+        /* Финальный экран */
+        .final-screen {
+            background: linear-gradient(45deg, rgba(0,0,0,0.9), rgba(0,100,0,0.3));
+            text-align: center;
+        }
+        
+        .final-title {
+            font-size: clamp(2rem, 6vw, 4rem);
+            font-weight: 900;
+            color: #00ff88;
+            margin-bottom: 2rem;
+            text-shadow: 0 0 20px #00ff88;
+        }
+        
+        .final-stats {
+            font-size: clamp(1.2rem, 3vw, 2rem);
+            margin-bottom: 3rem;
+            line-height: 1.6;
+        }
+        
+        /* Адаптивность */
+        @media (max-width: 768px) {
+            .hud-top {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            
+            .hud-element {
+                margin-bottom: 0.5rem;
+            }
+            
+            .question-container {
+                padding: 1.5rem;
+                bottom: 60px;
+            }
+            
+            .target {
+                width: clamp(100px, 20vw, 150px);
+                height: clamp(100px, 20vw, 150px);
+                font-size: clamp(0.9rem, 3vw, 1.4rem);
+            }
+        }
+        
+        @media (max-width: 480px) {
+            .time-settings {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .btn {
+                min-width: 250px;
+                font-size: clamp(1rem, 4vw, 1.5rem);
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Фоновые эффекты -->
+    <div class="background-effects">
+        <div class="fog"></div>
+        <div class="grid-overlay"></div>
+    </div>
+
+    <!-- Стартовый экран -->
+    <div class="screen start-screen" id="startScreen">
+        <h1 class="game-title">ГРАММАТИЧЕСКАЯ<br>СТРЕЛЯЛКА</h1>
+        <p class="subtitle">Правописание причастий • 7 класс</p>
+        
+        <div class="time-settings">
+            <button class="btn time-btn active" data-time="180">180 сек</button>
+            <button class="btn time-btn" data-time="240">240 сек</button>
+            <button class="btn time-btn" data-time="300">300 сек</button>
+        </div>
+        
+        <button class="btn" onclick="showInstructions()">ИНСТРУКЦИЯ</button>
+        <button class="btn" onclick="startGame()">НАЧАТЬ ИГРУ</button>
+    </div>
+
+    <!-- Экран инструкций -->
+    <div class="screen hidden" id="instructionsScreen">
+        <h2 class="game-title" style="font-size: clamp(2rem, 6vw, 4rem);">ИНСТРУКЦИЯ</h2>
+        <div class="question-container" style="position: relative; transform: none; top: auto; left: auto; max-width: 800px;">
+            <p class="question-text" style="font-size: clamp(1.2rem, 3vw, 2rem); line-height: 1.6;">
+                🎯 <strong>СТРЕЛЯЙ ПО ПРАВИЛЬНОМУ ОТВЕТУ!</strong><br><br>
+                • Читай предложение с пропущенной буквой<br>
+                • Выбирай правильный вариант написания<br>
+                • Кликай по мишени с верным ответом<br>
+                • Набирай очки за каждое попадание!<br><br>
+                <span style="color: #00ff88;">УДАЧИ, СНАЙПЕР!</span>
+            </p>
+        </div>
+        <button class="btn" onclick="startGame()">ПОНЯТНО, НАЧИНАЕМ!</button>
+        <button class="btn btn-secondary" onclick="showStart()">НАЗАД</button>
+    </div>
+
+    <!-- Игровой экран -->
+    <div class="screen game-screen hidden" id="gameScreen">
+        <!-- HUD -->
+        <div class="hud">
+            <div class="hud-top">
+                <div class="hud-element">Очки: <span id="score">0</span></div>
+                <div class="hud-element">Время: <span id="timer">60</span></div>
+                <div class="hud-element">Раунд: <span id="roundNum">1</span>/3</div>
+                <div class="hud-element">Вопрос: <span id="questionNum">1</span>/<span id="totalQuestions">7</span></div>
+            </div>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+        </div>
+
+        <!-- Контейнер для вопроса -->
+        <div class="question-container" id="questionContainer">
+            <div class="question-text" id="questionText"></div>
+        </div>
+
+        <!-- Контейнер для мишеней -->
+        <div id="targetsContainer"></div>
+    </div>
+
+    <!-- Экран между раундами -->
+    <div class="screen start-screen hidden" id="roundScreen">
+        <h2 class="game-title" id="roundTitle" style="font-size: clamp(2rem, 6vw, 4rem);"></h2>
+        <div class="question-container" style="position: relative; transform: none; top: auto; left: auto; max-width: 600px; margin-top: 4rem;">
+            <p class="question-text" style="font-size: clamp(1.2rem, 3vw, 2rem);" id="roundDescription"></p>
+        </div>
+        <button class="btn" onclick="startRound()">НАЧАТЬ РАУНД</button>
+        <button class="btn btn-secondary" onclick="showStart()">ГЛАВНОЕ МЕНЮ</button>
+    </div>
+
+    <!-- Финальный экран -->
+    <div class="screen final-screen hidden" id="finalScreen">
+        <h2 class="final-title">МИССИЯ ЗАВЕРШЕНА!</h2>
+        <div class="final-stats" id="finalStats"></div>
+        <button class="btn" onclick="restartGame()">ПОПРОБОВАТЬ СНОВА</button>
+        <button class="btn btn-secondary" onclick="showStart()">ГЛАВНОЕ МЕНЮ</button>
+    </div>
+
+    <script>
+        // Данные игры - 3 раунда с разными заданиями
+        const gameRounds = [
+            {
+                title: "РАУНД 1: НН или Н в причастиях",
+                questions: [
+                    {
+                        text: "Девочка, увлечё_ая чтением, не заметила времени.",
+                        options: ["нн", "н"],
+                        correct: 0,
+                        explanation: "увлечённая (полное причастие)"
+                    },
+                    {
+                        text: "Задача реше_а правильно.",
+                        options: ["нн", "н"],
+                        correct: 1,
+                        explanation: "решена (краткое причастие)"
+                    },
+                    {
+                        text: "Письмо написа_о красивым почерком.",
+                        options: ["нн", "н"],
+                        correct: 1,
+                        explanation: "написано (краткое причастие)"
+                    },
+                    {
+                        text: "Организова_ая экскурсия прошла успешно.",
+                        options: ["нн", "н"],
+                        correct: 0,
+                        explanation: "организованная (полное причастие)"
+                    },
+                    {
+                        text: "Работа выполне_а качественно.",
+                        options: ["нн", "н"],
+                        correct: 1,
+                        explanation: "выполнена (краткое причастие)"
+                    },
+                    {
+                        text: "Покраше_ый забор выглядел как новый.",
+                        options: ["нн", "н"],
+                        correct: 0,
+                        explanation: "покрашенный (полное причастие)"
+                    },
+                    {
+                        text: "Дом построе_ за год.",
+                        options: ["нн", "н"],
+                        correct: 1,
+                        explanation: "построен (краткое причастие)"
+                    },
+                    {
+                        text: "Испечё_ый пирог остыл на столе.",
+                        options: ["нн", "н"],
+                        correct: 0,
+                        explanation: "испечённый (полное причастие)"
+                    },
+                    {
+                        text: "Статья была прочита_а внимательно.",
+                        options: ["нн", "н"],
+                        correct: 1,
+                        explanation: "прочитана (краткое причастие)"
+                    },
+                    {
+                        text: "Купле_ые вчера продукты лежали в холодильнике.",
+                        options: ["нн", "н"],
+                        correct: 0,
+                        explanation: "купленные (полное причастие)"
+                    }
+                ]
+            },
+            {
+                title: "РАУНД 2: Гласные в суффиксах причастий",
+                questions: [
+                    {
+                        text: "Кле_щий карандаш лежал на столе.",
+                        options: ["а", "я", "у", "ю"],
+                        correct: 1,
+                        explanation: "клеящий (от глагола I спряжения клеить)"
+                    },
+                    {
+                        text: "Стро_щийся дом будет высоким.",
+                        options: ["а", "я", "у", "ю"],
+                        correct: 1,
+                        explanation: "строящийся (от глагола I спряжения строить)"
+                    },
+                    {
+                        text: "Дыш_щий тяжело человек присел отдохнуть.",
+                        options: ["а", "я", "у", "ю"],
+                        correct: 0,
+                        explanation: "дышащий (от глагола II спряжения дышать)"
+                    },
+                    {
+                        text: "Кол_щая боль не давала покоя.",
+                        options: ["а", "я", "у", "ю"],
+                        correct: 3,
+                        explanation: "колющая (от глагола I спряжения колоть)"
+                    },
+                    {
+                        text: "Се_щий зерно крестьянин работал с утра.",
+                        options: ["а", "я", "у", "ю"],
+                        correct: 3,
+                        explanation: "сеющий (от глагола I спряжения сеять)"
+                    },
+                    {
+                        text: "Слыш_щийся издалека звук привлёк внимание.",
+                        options: ["а", "я", "у", "ю"],
+                        correct: 0,
+                        explanation: "слышащийся (от глагола II спряжения слышать)"
+                    },
+                    {
+                        text: "Та_щий снег покрыл землю.",
+                        options: ["а", "я", "у", "ю"],
+                        correct: 3,
+                        explanation: "тающий (от глагола I спряжения таять)"
+                    },
+                    {
+                        text: "Вид_щий в темноте кот охотился на мышей.",
+                        options: ["а", "я", "у", "ю"],
+                        correct: 1,
+                        explanation: "видящий (от глагола II спряжения видеть)"
+                    },
+                    {
+                        text: "Бор_щийся за справедливость человек не сдавался.",
+                        options: ["а", "я", "у", "ю"],
+                        correct: 3,
+                        explanation: "борющийся (от глагола I спряжения бороться)"
+                    },
+                    {
+                        text: "Держ_щая ребёнка женщина шла по парку.",
+                        options: ["а", "я", "у", "ю"],
+                        correct: 0,
+                        explanation: "держащая (от глагола II спряжения держать)"
+                    }
+                ]
+            },
+            {
+                title: "РАУНД 3: НЕ с причастиями",
+                questions: [
+                    {
+                        text: "В комнате лежала (не)прочитанная книга.",
+                        options: ["слитно", "раздельно"],
+                        correct: 0,
+                        explanation: "непрочитанная (без зависимых слов пишется слитно)"
+                    },
+                    {
+                        text: "Книга была (не)прочитана.",
+                        options: ["слитно", "раздельно"],
+                        correct: 1,
+                        explanation: "не прочитана (краткое причастие пишется раздельно)"
+                    },
+                    {
+                        text: "(Не)законченная вовремя работа огорчила учителя.",
+                        options: ["слитно", "раздельно"],
+                        correct: 1,
+                        explanation: "не законченная (есть зависимое слово 'вовремя')"
+                    },
+                    {
+                        text: "(Не)выполненное учеником задание лежало на столе.",
+                        options: ["слитно", "раздельно"],
+                        correct: 1,
+                        explanation: "не выполненное (есть зависимое слово 'учеником')"
+                    },
+                    {
+                        text: "(Не)прочитанная, а напечатанная статья.",
+                        options: ["слитно", "раздельно"],
+                        correct: 1,
+                        explanation: "не прочинанная (есть противопоставлением с союзом а раздельно)"
+                    },
+                    {
+                        text: "(Не)решённая задача вызвала затруднения.",
+                        options: ["слитно", "раздельно"],
+                        correct: 0,
+                        explanation: "нерешённая (без зависимых слов пишется слитно)"
+                    },
+                    {
+                        text: "(Не)исправленная ошибка повторилась снова.",
+                        options: ["слитно", "раздельно"],
+                        correct: 0,
+                        explanation: "неисправленная (без зависимых слов пишется слитно)"
+                    },
+                    {
+                        text: "(Не)написанное мною письмо лежало на столе.",
+                        options: ["слитно", "раздельно"],
+                        correct: 1,
+                        explanation: "не написанное (есть зависимое слово 'мною')"
+                    },
+                    {
+                        text: "Задание было (не)выполнено.",
+                        options: ["слитно", "раздельно"],
+                        correct: 1,
+                        explanation: "не выполнено (краткое причастие пишется раздельно)"
+                    },
+                    {
+                        text: "(Не)забытая история всплыла в памяти.",
+                        options: ["слитно", "раздельно"],
+                        correct: 0,
+                        explanation: "незабытая (без зависимых слов пишется слитно)"
+                    }
+                ]
+            }
+        ];
+
+        // Состояние игры
+        let gameState = {
+            currentRound: 0,
+            currentQuestion: 0,
+            score: 0,
+            timeLeft: 180,
+            gameTimer: null,
+            selectedTime: 180,
+            targets: [],
+            totalQuestions: 0,
+            questionsAnswered: 0
+        };
+
+        // Звуковые эффекты
+        let soundEnabled = true;
+        let audioContext = null;
+
+        function initAudio() {
+            if (!soundEnabled) return null;
+            if (!audioContext) {
+                try {
+                    audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                } catch (e) {
+                    console.error("Audio not supported:", e);
+                    soundEnabled = false;
+                    return null;
+                }
+            }
+            return audioContext;
+        }
+
+        function playCorrectSound() {
+            if (!soundEnabled) return;
+            const context = initAudio();
+            if (!context) return;
+            
+            try {
+                // Звук правильного ответа - восходящие ноты
+                const oscillator = context.createOscillator();
+                oscillator.type = 'sine';
+                const gainNode = context.createGain();
+                
+                gainNode.gain.setValueAtTime(0.3, context.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, context.currentTime + 0.5);
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(context.destination);
+                
+                // Мелодия успеха
+                oscillator.frequency.setValueAtTime(523.25, context.currentTime); // C5
+                oscillator.frequency.setValueAtTime(659.25, context.currentTime + 0.1); // E5
+                oscillator.frequency.setValueAtTime(783.99, context.currentTime + 0.2); // G5
+                
+                oscillator.start(context.currentTime);
+                oscillator.stop(context.currentTime + 0.5);
+            } catch (e) {
+                console.error("Error playing correct sound:", e);
+            }
+        }
+
+        function playIncorrectSound() {
+            if (!soundEnabled) return;
+            const context = initAudio();
+            if (!context) return;
+            
+            try {
+                // Звук неправильного ответа - низкий гудок
+                const oscillator = context.createOscillator();
+                oscillator.type = 'sawtooth';
+                const gainNode = context.createGain();
+                
+                gainNode.gain.setValueAtTime(0.2, context.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, context.currentTime + 0.3);
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(context.destination);
+                
+                // Нисходящий тон
+                oscillator.frequency.setValueAtTime(220, context.currentTime);
+                oscillator.frequency.exponentialRampToValueAtTime(110, context.currentTime + 0.3);
+                
+                oscillator.start(context.currentTime);
+                oscillator.stop(context.currentTime + 0.3);
+            } catch (e) {
+                console.error("Error playing incorrect sound:", e);
+            }
+        }
+
+        function playVictorySound() {
+            if (!soundEnabled) return;
+            const context = initAudio();
+            if (!context) return;
+            
+            try {
+                // Звук победы - торжественная мелодия
+                const oscillator = context.createOscillator();
+                oscillator.type = 'square';
+                const gainNode = context.createGain();
+                
+                gainNode.gain.setValueAtTime(0.3, context.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, context.currentTime + 1.5);
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(context.destination);
+                
+                // Победная мелодия
+                oscillator.frequency.setValueAtTime(523.25, context.currentTime); // C5
+                oscillator.frequency.setValueAtTime(659.25, context.currentTime + 0.2); // E5
+                oscillator.frequency.setValueAtTime(783.99, context.currentTime + 0.4); // G5
+                oscillator.frequency.setValueAtTime(1046.50, context.currentTime + 0.6); // C6
+                
+                oscillator.start(context.currentTime);
+                oscillator.stop(context.currentTime + 1.5);
+            } catch (e) {
+                console.error("Error playing victory sound:", e);
+            }
+        }
+
+        function playRoundCompleteSound() {
+            if (!soundEnabled) return;
+            const context = initAudio();
+            if (!context) return;
+            
+            try {
+                // Звук завершения раунда - короткая мелодия
+                const oscillator = context.createOscillator();
+                oscillator.type = 'triangle';
+                const gainNode = context.createGain();
+                
+                gainNode.gain.setValueAtTime(0.25, context.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, context.currentTime + 0.8);
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(context.destination);
+                
+                // Мелодия завершения раунда
+                oscillator.frequency.setValueAtTime(440, context.currentTime); // A4
+                oscillator.frequency.setValueAtTime(554.37, context.currentTime + 0.2); // C#5
+                oscillator.frequency.setValueAtTime(659.25, context.currentTime + 0.4); // E5
+                
+                oscillator.start(context.currentTime);
+                oscillator.stop(context.currentTime + 0.8);
+            } catch (e) {
+                console.error("Error playing round complete sound:", e);
+            }
+        }
+
+        function playShootSound() {
+            if (!soundEnabled) return;
+            const context = initAudio();
+            if (!context) return;
+            
+            try {
+                // Звук выстрела
+                const oscillator = context.createOscillator();
+                oscillator.type = 'square';
+                const gainNode = context.createGain();
+                
+                gainNode.gain.setValueAtTime(0.1, context.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.01, context.currentTime + 0.1);
+                
+                oscillator.connect(gainNode);
+                gainNode.connect(context.destination);
+                
+                oscillator.frequency.setValueAtTime(800, context.currentTime);
+                oscillator.frequency.exponentialRampToValueAtTime(200, context.currentTime + 0.1);
+                
+                oscillator.start(context.currentTime);
+                oscillator.stop(context.currentTime + 0.1);
+            } catch (e) {
+                console.error("Error playing shoot sound:", e);
+            }
+        }
+
+        // Инициализация
+        document.addEventListener('DOMContentLoaded', function() {
+            // Обработчики кнопок времени
+            document.querySelectorAll('.time-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    document.querySelectorAll('.time-btn').forEach(b => b.classList.remove('active'));
+                    this.classList.add('active');
+                    gameState.selectedTime = parseInt(this.dataset.time);
+                });
+            });
+        });
+
+        // Функции навигации
+        function showStart() {
+            hideAllScreens();
+            document.getElementById('startScreen').classList.remove('hidden');
+        }
+
+        function showInstructions() {
+            hideAllScreens();
+            document.getElementById('instructionsScreen').classList.remove('hidden');
+        }
+
+        function hideAllScreens() {
+            document.querySelectorAll('.screen').forEach(screen => {
+                screen.classList.add('hidden');
+            });
+        }
+
+        // Запуск игры
+        function startGame() {
+            // Сброс состояния
+            gameState.currentRound = 0;
+            gameState.currentQuestion = 0;
+            gameState.score = 0;
+            gameState.timeLeft = gameState.selectedTime;
+            gameState.questionsAnswered = 0;
+            gameState.totalErrors = 0;
+            gameState.hasErrorInCurrentQuestion = false;
+            
+            // Подсчитываем общее количество вопросов
+            gameState.totalQuestions = gameRounds.reduce((total, round) => total + round.questions.length, 0);
+            
+            // Перемешиваем вопросы в каждом раунде
+            gameRounds.forEach(round => shuffleArray(round.questions));
+            
+            // Показываем первый раунд
+            showRoundScreen();
+        }
+
+        function showRoundScreen() {
+            hideAllScreens();
+            document.getElementById('roundScreen').classList.remove('hidden');
+            
+            const currentRound = gameRounds[gameState.currentRound];
+            document.getElementById('roundTitle').textContent = currentRound.title;
+            
+            let description = '';
+            switch(gameState.currentRound) {
+                case 0:
+                    description = 'Выбери правильное написание: НН или Н в причастиях. Помни: в кратких причастиях пишется Н.';
+                    break;
+                case 1:
+                    description = 'Определи правильную гласную в суффиксах причастий. Помни: зависит от спряжения глагола!';
+                    break;
+                case 2:
+                    description = 'Выбери правильное написание НЕ с причастиями: слитно или раздельно.';
+                    break;
+            }
+            document.getElementById('roundDescription').textContent = description;
+        }
+
+        function startRound() {
+            hideAllScreens();
+            document.getElementById('gameScreen').classList.remove('hidden');
+            
+            // Обновляем HUD
+            updateHUD();
+            
+            // Показываем первый вопрос раунда
+            showQuestion();
+            
+            // Запускаем таймер только для первого раунда
+            if (gameState.currentRound === 0) {
+                startTimer();
+            }
+        }
+
+        function shuffleArray(array) {
+            for (let i = array.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [array[i], array[j]] = [array[j], array[i]];
+            }
+        }
+
+        function updateHUD() {
+            document.getElementById('score').textContent = gameState.score;
+            document.getElementById('timer').textContent = gameState.timeLeft;
+            document.getElementById('roundNum').textContent = gameState.currentRound + 1;
+            document.getElementById('questionNum').textContent = gameState.currentQuestion + 1;
+            document.getElementById('totalQuestions').textContent = gameRounds[gameState.currentRound].questions.length;
+            
+            const progress = (gameState.questionsAnswered / gameState.totalQuestions) * 100;
+            document.getElementById('progressFill').style.width = progress + '%';
+        }
+
+        function startTimer() {
+            gameState.gameTimer = setInterval(() => {
+                gameState.timeLeft--;
+                updateHUD();
+                
+                if (gameState.timeLeft <= 0) {
+                    endGame();
+                }
+            }, 1000);
+        }
+
+        function showQuestion() {
+            const currentRound = gameRounds[gameState.currentRound];
+            
+            if (gameState.currentQuestion >= currentRound.questions.length) {
+                // Переходим к следующему раунду
+                gameState.currentRound++;
+                gameState.currentQuestion = 0;
+                
+                if (gameState.currentRound >= gameRounds.length) {
+                    endGame();
+                    return;
+                }
+                
+                // Звук завершения раунда
+                playRoundCompleteSound();
+                
+                // Показываем экран следующего раунда
+                showRoundScreen();
+                return;
+            }
+
+            const question = currentRound.questions[gameState.currentQuestion];
+            
+            // Сбрасываем флаг ошибки для нового вопроса
+            gameState.hasErrorInCurrentQuestion = false;
+            
+            // Показываем вопрос
+            const questionText = question.text.replace('_', '<span class="highlight">_</span>');
+            document.getElementById('questionText').innerHTML = questionText;
+            
+            // Очищаем старые мишени
+            clearTargets();
+            
+            // Создаём новые мишени
+            setTimeout(() => {
+                createTargets(question);
+            }, 500);
+        }
+
+        function clearTargets() {
+            const container = document.getElementById('targetsContainer');
+            container.innerHTML = '';
+            gameState.targets = [];
+        }
+
+        function createTargets(question) {
+            const container = document.getElementById('targetsContainer');
+            const numTargets = question.options.length;
+            
+            // Определяем игровую зону (верхняя половина экрана, исключая HUD)
+            const gameArea = {
+                minX: 100,
+                maxX: window.innerWidth - 200,
+                minY: 120,
+                maxY: window.innerHeight / 2 - 50
+            };
+            
+            // Размер мишени для расчёта минимального расстояния
+            const targetSize = Math.min(200, Math.max(120, window.innerWidth * 0.15));
+            const minDistance = targetSize + 50; // Минимальное расстояние между мишенями
+            
+            const positions = [];
+            
+            for (let i = 0; i < numTargets; i++) {
+                const target = document.createElement('div');
+                target.className = 'target';
+                target.textContent = question.options[i];
+                target.dataset.index = i;
+                
+                // Находим позицию, которая не пересекается с другими мишенями
+                let x, y, attempts = 0;
+                do {
+                    x = Math.random() * (gameArea.maxX - gameArea.minX) + gameArea.minX;
+                    y = Math.random() * (gameArea.maxY - gameArea.minY) + gameArea.minY;
+                    attempts++;
+                } while (attempts < 50 && positions.some(pos => 
+                    Math.sqrt((x - pos.x) ** 2 + (y - pos.y) ** 2) < minDistance
+                ));
+                
+                // Если не удалось найти свободное место, размещаем в сетке
+                if (attempts >= 50) {
+                    const cols = Math.ceil(Math.sqrt(numTargets));
+                    const row = Math.floor(i / cols);
+                    const col = i % cols;
+                    x = gameArea.minX + (col + 0.5) * (gameArea.maxX - gameArea.minX) / cols;
+                    y = gameArea.minY + (row + 0.5) * (gameArea.maxY - gameArea.minY) / Math.ceil(numTargets / cols);
+                }
+                
+                positions.push({x, y});
+                
+                target.style.left = x + 'px';
+                target.style.top = y + 'px';
+                
+                // Случайное направление движения (медленнее)
+                const dx = (Math.random() - 0.5) * 2;
+                const dy = (Math.random() - 0.5) * 2;
+                
+                target.dataset.dx = dx;
+                target.dataset.dy = dy;
+                
+                target.addEventListener('click', () => handleTargetClick(target, i === question.correct));
+                
+                container.appendChild(target);
+                gameState.targets.push(target);
+            }
+            
+            // Запускаем движение мишеней
+            animateTargets();
+        }
+
+        function animateTargets() {
+            function moveTargets() {
+                gameState.targets.forEach(target => {
+                    if (!target.parentNode) return;
+                    
+                    let x = parseFloat(target.style.left);
+                    let y = parseFloat(target.style.top);
+                    let dx = parseFloat(target.dataset.dx);
+                    let dy = parseFloat(target.dataset.dy);
+                    
+                    x += dx;
+                    y += dy;
+                    
+                    // Определяем границы игровой зоны
+                    const bounds = {
+                        minX: 100,
+                        maxX: window.innerWidth - 200,
+                        minY: 120,
+                        maxY: window.innerHeight / 2 - 50
+                    };
+                    
+                    // Отскок от границ
+                    if (x <= bounds.minX || x >= bounds.maxX) {
+                        dx = -dx;
+                        target.dataset.dx = dx;
+                    }
+                    if (y <= bounds.minY || y >= bounds.maxY) {
+                        dy = -dy;
+                        target.dataset.dy = dy;
+                    }
+                    
+                    // Ограничиваем позицию границами
+                    target.style.left = Math.max(bounds.minX, Math.min(bounds.maxX, x)) + 'px';
+                    target.style.top = Math.max(bounds.minY, Math.min(bounds.maxY, y)) + 'px';
+                });
+                
+                if (gameState.targets.length > 0) {
+                    requestAnimationFrame(moveTargets);
+                }
+            }
+            
+            requestAnimationFrame(moveTargets);
+        }
+
+        function handleTargetClick(target, isCorrect) {
+            const rect = target.getBoundingClientRect();
+            const x = rect.left + rect.width / 2;
+            const y = rect.top + rect.height / 2;
+            
+            // Звук выстрела
+            playShootSound();
+            
+            if (isCorrect) {
+                // Правильный ответ - начисляем очки только если не было ошибок
+                if (!gameState.hasErrorInCurrentQuestion) {
+                    gameState.score += 100;
+                }
+                playCorrectSound();
+                createExplosion(x, y, true);
+                
+                // Убираем все мишени
+                clearTargets();
+                
+                // Переходим к следующему вопросу
+                setTimeout(() => {
+                    gameState.currentQuestion++;
+                    gameState.questionsAnswered++;
+                    updateHUD();
+                    showQuestion();
+                }, 1500);
+                
+            } else {
+                // Неправильный ответ - отмечаем ошибку для этого вопроса
+                if (!gameState.hasErrorInCurrentQuestion) {
+                    gameState.hasErrorInCurrentQuestion = true;
+                    gameState.totalErrors = (gameState.totalErrors || 0) + 1;
+                }
+                
+                playIncorrectSound();
+                createExplosion(x, y, false);
+                target.remove();
+                
+                // Убираем мишень из массива
+                const index = gameState.targets.indexOf(target);
+                if (index > -1) {
+                    gameState.targets.splice(index, 1);
+                }
+            }
+        }
+
+        function createExplosion(x, y, isCorrect) {
+            const explosion = document.createElement('div');
+            explosion.className = 'explosion' + (isCorrect ? ' explosion-correct' : '');
+            explosion.style.left = (x - 100) + 'px';
+            explosion.style.top = (y - 100) + 'px';
+            
+            const text = document.createElement('div');
+            text.className = 'explosion-text';
+            text.textContent = isCorrect ? 'БАХ!' : 'МИМО!';
+            explosion.appendChild(text);
+            
+            // Создаём искры
+            for (let i = 0; i < 8; i++) {
+                const spark = document.createElement('div');
+                spark.className = 'sparks';
+                const angle = (i / 8) * Math.PI * 2;
+                const distance = 50 + Math.random() * 50;
+                spark.style.setProperty('--dx', Math.cos(angle) * distance + 'px');
+                spark.style.setProperty('--dy', Math.sin(angle) * distance + 'px');
+                spark.style.animationDelay = Math.random() * 0.2 + 's';
+                explosion.appendChild(spark);
+            }
+            
+            document.body.appendChild(explosion);
+            
+            setTimeout(() => {
+                explosion.remove();
+            }, 1000);
+        }
+
+        function endGame() {
+            clearInterval(gameState.gameTimer);
+            clearTargets();
+            
+            // Звук победы
+            playVictorySound();
+            
+            hideAllScreens();
+            document.getElementById('finalScreen').classList.remove('hidden');
+            
+            // Подсчёт результатов
+            const correctAnswers = gameState.score / 100; // Каждый правильный ответ даёт 100 очков
+            const totalErrors = gameState.totalErrors || 0;
+            const questionsWithErrors = totalErrors;
+            const perfectAnswers = correctAnswers - questionsWithErrors;
+            const accuracy = Math.round((perfectAnswers / gameState.totalQuestions) * 100);
+            
+            let grade = 'НОВИЧОК';
+            if (accuracy >= 90) grade = 'СНАЙПЕР';
+            else if (accuracy >= 70) grade = 'СТРЕЛОК';
+            else if (accuracy >= 50) grade = 'БОЕЦ';
+            
+            document.getElementById('finalStats').innerHTML = `
+                <div style="color: #00ff88; font-size: clamp(1.5rem, 4vw, 2.5rem); margin-bottom: 1rem;">
+                    ${grade}
+                </div>
+                <div>Очки: <strong>${gameState.score}</strong></div>
+                <div>Правильных ответов: <strong>${correctAnswers}</strong> из ${gameState.totalQuestions}</div>
+                <div>Вопросов с ошибками: <strong>${questionsWithErrors}</strong></div>
+                <div>Точность: <strong>${accuracy}%</strong></div>
+            `;
+        }
+
+        function restartGame() {
+            startGame();
+        }
+
+        // Адаптивность при изменении размера окна
+        window.addEventListener('resize', () => {
+            // Пересчитываем позиции мишеней если они есть
+            gameState.targets.forEach(target => {
+                const x = parseFloat(target.style.left);
+                const y = parseFloat(target.style.top);
+                
+                if (x > window.innerWidth - 50) {
+                    target.style.left = (window.innerWidth - 50) + 'px';
+                }
+                if (y > 400) {
+                    target.style.top = '400px';
+                }
+            });
+        });
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'971f4c5d55b98d5e',t:'MTc1NTY2NTcyNS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
